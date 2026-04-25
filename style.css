@@ -334,6 +334,11 @@ nav#sheet-nav::-webkit-scrollbar-thumb {
   display: flex;
   align-items: center;
   gap: 9px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   padding: 10px 12px;
   border-radius: 11px;
   cursor: pointer;

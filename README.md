@@ -29,18 +29,21 @@ Double-click `index.html` — works directly in Chrome/Edge/Firefox.
 
 ## Adding more sheet tabs
 
-Open `app.js`, find line 8:
-```js
-const SHEETS = ["Phase1", "Phase2"];
-```
-Add your new tab name exactly as it appears in Google Sheets:
-```js
-const SHEETS = ["Phase1", "Phase2", "Phase3"];
-```
+No frontend code change is needed.
+
+When you add a new sheet tab in Google Sheets:
+1. It appears in the phase selection screen when opened.
+2. It appears in the portal sidebar list.
+3. If the portal is already open, the app refreshes sheet names automatically every 30 seconds.
+
+If your Apps Script does not expose a sheet-name list, the portal also probes common numbered tab names like `Phase3`, `Phase4`, `Sheet3`, and so on, and shows any tabs that return data.
+Empty tabs and completely custom tab names still require the Apps Script backend to return sheet names explicitly.
 
 ## How it works
 
 - Calls your deployed Apps Script Web App
+- Fetches sheet tab names dynamically via Apps Script (`get_sheets`, `list_sheets`, or `sheets` action)
+- Falls back to probing common numbered tab names when the backend does not return a sheet list
 - `?phase=Phase1&action=get_all` → fetches all rows as JSON
 - Renders them in a searchable, clickable table
 - Click any row → full detail popup
@@ -48,5 +51,5 @@ const SHEETS = ["Phase1", "Phase2", "Phase3"];
 
 ## Your Web App URL
 ```
-https://script.google.com/macros/s/AKfycbypND4PQEjXwHEsPvoncnBvx9BAgxqZNRceeYrAL0906Bchjhaku7LCkka9TXiVmMxrWQ/exec
+https://script.google.com/macros/s/AKfycbzg81yY4jWdq3-6_g2dB8Oyjc6VFdqV_P_MUZ3ncsIOj7g6T1yeBdDLlQ9CtGtxnAZxew/exec
 ```

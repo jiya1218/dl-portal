@@ -1,10 +1,12 @@
 // ─────────────────────────────────────────────
 //  CONFIG — your deployed Apps Script Web App
 // ─────────────────────────────────────────────
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbypND4PQEjXwHEsPvoncnBvx9BAgxqZNRceeYrAL0906Bchjhaku7LCkka9TXiVmMxrWQ/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzg81yY4jWdq3-6_g2dB8Oyjc6VFdqV_P_MUZ3ncsIOj7g6T1yeBdDLlQ9CtGtxnAZxew/exec";
 
 // Sheet tab names exactly as in your Google Sheet
 const FALLBACK_SHEETS = ["Phase1", "Phase2"];
+const DISCOVERY_PREFIXES = ["Phase", "Sheet"];
+const DISCOVERY_MAX_INDEX = 25;
 
 // ─────────────────────────────────────────────
 //  STATE
@@ -61,16 +63,14 @@ function initEntryScreen() {
   });
 }
 
-function showSheetSelector() {
+async function showSheetSelector() {
   const screen = document.getElementById("sheet-screen");
   if (!screen) return;
 
+  await refreshSheetNames();
   buildSheetOptions();
   screen.classList.remove("is-hidden");
   requestAnimationFrame(() => screen.classList.add("is-visible"));
-
-  // Refresh available sheet list from Apps Script whenever selector opens.
-  refreshSheetNames();
 }
 
 function hideSheetSelector() {
@@ -118,7 +118,15 @@ async function refreshSheetNames() {
 }
 
 async function fetchSheetNames() {
-  const actions = ["get_sheets", "list_sheets", "sheets"];
+  const actions = [
+    "get_sheets",
+    "list_sheets",
+    "sheets",
+    "get_sheet_names",
+    "sheet_names",
+    "get_phases",
+    "list_phases"
+  ];
 
   for (const action of actions) {
     try {
@@ -134,7 +142,37 @@ async function fetchSheetNames() {
     }
   }
 
-  return [...FALLBACK_SHEETS];
+  return discoverSheetNames();
+}
+
+async function discoverSheetNames() {
+  const candidateNames = new Set(FALLBACK_SHEETS);
+
+  DISCOVERY_PREFIXES.forEach(prefix => {
+    for (let i = 1; i <= DISCOVERY_MAX_INDEX; i += 1) {
+      candidateNames.add(`${prefix}${i}`);
+    }
+  });
+
+  const discovered = await Promise.all(
+    [...candidateNames].map(async name => {
+      try {
+        const url = `${WEB_APP_URL}?phase=${encodeURIComponent(name)}&action=get_all`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+
+        const payload = await res.json();
+        if (Array.isArray(payload) && payload.length > 0) return name;
+      } catch (_err) {
+        // Ignore invalid or unreachable candidates.
+      }
+
+      return null;
+    })
+  );
+
+  const names = [...new Set(discovered.filter(Boolean))];
+  return names.length ? names : [...FALLBACK_SHEETS];
 }
 
 function normalizeSheetList(payload) {
@@ -187,6 +225,7 @@ function startPortal(initialSheet) {
   if (!state.activeSheet) state.activeSheet = getSheetNames()[0];
 
   if (!appInitialized) appInitialized = true;
+  refreshSheetNames();
   buildNav();
   loadSheet();
   startAutoRefresh();
@@ -207,7 +246,9 @@ function goToAdjacentSheet(step) {
 function startAutoRefresh() {
   if (autoRefreshTimer) clearInterval(autoRefreshTimer);
 
-  autoRefreshTimer = setInterval(() => {
+  autoRefreshTimer = setInterval(async () => {
+    await refreshSheetNames();
+
     // Avoid overlapping requests if a fetch is already running.
     if (!state.loading) {
       loadSheet({ silent: true, preserveScroll: true, keepSearch: true });
@@ -227,12 +268,22 @@ function stopAutoRefresh() {
 function buildNav() {
   const nav = document.getElementById("sheet-nav");
   nav.innerHTML = "";
-  if (!state.activeSheet) return;
+  const names = getSheetNames();
+  if (!names.length) return;
 
-  const el = document.createElement("div");
-  el.className = "nav-item active";
-  el.innerHTML = `<div class="nav-dot"></div><span>${escHtml(state.activeSheet)}</span>`;
-  nav.appendChild(el);
+  names.forEach(name => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = `nav-item ${name === state.activeSheet ? "active" : ""}`;
+    el.innerHTML = `<div class="nav-dot"></div><span>${escHtml(name)}</span>`;
+    el.onclick = () => {
+      if (name === state.activeSheet) return;
+      state.activeSheet = name;
+      buildNav();
+      loadSheet({ preserveScroll: false, keepSearch: false });
+    };
+    nav.appendChild(el);
+  });
 }
 
 // ─────────────────────────────────────────────
