@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DL Sheets Portal</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<section class="entry-screen" id="entry-screen">
+  <div class="entry-glow entry-glow-a"></div>
+  <div class="entry-glow entry-glow-b"></div>
+  <div class="entry-card">
+    <div class="entry-badge">DL Sheets Portal</div>
+    <h1>Command Center</h1>
+    <p>Enter the portal to view every phase dashboard. New sheets you add will appear as options automatically.</p>
+    <button class="entry-btn" id="enter-btn">Enter Portal</button>
+  </div>
+</section>
+
+<section class="sheet-screen is-hidden" id="sheet-screen">
+  <div class="sheet-screen-card">
+    <div class="sheet-screen-badge">Select A Sheet</div>
+    <h2>Choose Your Phase</h2>
+    <p>Pick the sheet you want to open. Any new sheet added later can appear here automatically.</p>
+    <div class="sheet-options" id="sheet-options"></div>
+  </div>
+</section>
+
+<div class="app is-hidden" id="app-root">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
+      </div>
+      <span class="brand-name">DL Portal</span>
+    </div>
+
+    <div class="sidebar-label">Sheets</div>
+    <nav id="sheet-nav"></nav>
+
+    <div class="sidebar-footer">
+      <button class="open-gs-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/13Z0f-VUW_CiuaoIkg3o4CcbSWTBSi_SpI7hfiKflK_I/edit','_blank')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
+        Open in Google Sheets
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="header">
+      <div class="header-left">
+        <button class="btn-back" onclick="backToPhases()">Back to Phases</button>
+        <h1 id="sheet-title">—</h1>
+        <span class="header-sub" id="header-sub"></span>
+      </div>
+      <div class="header-right">
+        <button class="btn-nav" onclick="goToAdjacentSheet(-1)">Previous</button>
+        <button class="btn-nav" onclick="goToAdjacentSheet(1)">Next</button>
+        <div class="search-wrap">
+          <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-input" class="search-input" placeholder="Search…" oninput="doSearch(this.value)"/>
+        </div>
+        <button class="btn-refresh" id="btn-refresh" onclick="loadSheet({ silent: true, preserveScroll: true, keepSearch: true })">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <!-- Content -->
+    <div class="content-area" id="content-area">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <span>Loading data…</span>
+      </div>
+      <div class="error-box" id="error-box" style="display:none">
+        <span id="error-msg"></span>
+        <button onclick="loadSheet({ silent: false })">Retry</button>
+      </div>
+      <div class="table-wrap" id="table-wrap" style="display:none">
+        <table class="data-table" id="data-table">
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state" style="display:none">
+          <div class="empty-icon">📭</div>
+          <div>No rows found.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Row detail modal -->
+<div class="modal-overlay" id="modal-overlay" style="display:none" onclick="closeModalOut(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Row Detail</div>
+      <button class="modal-close" onclick="hideModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
